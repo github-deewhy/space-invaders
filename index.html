@@ -1,0 +1,1465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Galactic Invasion</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+        body {
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(to bottom, #000000, #0a0a1a);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            min-height: 100vh;
+            font-family: 'Press Start 2P', cursive;
+            color: #00ff00;
+        }
+        canvas {
+            border: 4px solid #00ff00;
+            box-shadow: 0 0 20px #00ff00;
+            background: #000;
+            cursor: none; /* Hide default cursor */
+            outline: none; /* Remove focus outline */
+        }
+        #gameInfo {
+            display: flex;
+            justify-content: space-between;
+            width: 800px;
+            margin-bottom: 20px;
+            font-size: 16px;
+            text-shadow: 0 0 5px #00ff00;
+        }
+        #gameOver, #startScreen {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            background: rgba(0,0,0,0.9);
+            padding: 40px;
+            border: 4px solid #00ff00;
+            box-shadow: 0 0 25px #00ff00;
+            display: none;
+            border-radius: 10px;
+            z-index: 20;
+        }
+        #gameOver h2, #startScreen h2 {
+            font-size: 40px;
+            margin: 0;
+        }
+        button {
+            padding: 15px 30px;
+            font-size: 18px;
+            font-family: 'Press Start 2P', cursive;
+            background: #00ff00;
+            color: black;
+            border: none;
+            cursor: pointer;
+            margin-top: 20px;
+            border-radius: 5px;
+            box-shadow: 0 5px #00cc00;
+            transition: all 0.2s ease;
+        }
+        button:hover {
+            background: #00cc00;
+            transform: translateY(2px);
+            box-shadow: 0 3px #009900;
+        }
+        #gameInstructions {
+            margin-top: 20px;
+            font-size: 14px;
+            color: #fff;
+            text-shadow: 0 0 5px #00ff00;
+            text-align: center;
+        }
+        #freezeOverlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(100, 150, 255, 0.2);
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+            z-index: 10;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            font-size: 40px;
+            color: white;
+            text-shadow: 0 0 10px #6496ff;
+            animation: pulse 1s infinite alternate;
+        }
+        @keyframes pulse {
+            from { opacity: 0.5; }
+            to { opacity: 1; }
+        }
+        #shieldOverlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 9;
+            display: none;
+            pointer-events: none;
+        }
+        .scoreboard {
+            margin-top: 30px;
+            width: 100%;
+            max-width: 600px;
+            overflow: hidden;
+        }
+        .scoreboard h3 {
+            font-size: 24px;
+            margin-bottom: 15px;
+            text-decoration: underline;
+        }
+        .score-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #00ff00;
+            font-size: 16px;
+            align-items: center;
+        }
+        .score-row:last-child {
+            border-bottom: none;
+        }
+        .score-position {
+            width: 30px;
+            text-align: right;
+            color: #ffcc00;
+            font-weight: bold;
+        }
+        .score-name {
+            flex-grow: 1;
+            text-align: center;
+            padding: 0 10px;
+        }
+        .score-value {
+            width: 100px;
+            text-align: right;
+            padding: 0 5px;
+        }
+        .score-level {
+            width: 80px;
+            text-align: center;
+            padding: 0 5px;
+            white-space: nowrap;
+            overflow: hidden;
+            font-size: 14px;
+            min-width: 60px;
+        }
+        #nicknameInput {
+            padding: 10px;
+            font-size: 18px;
+            font-family: 'Press Start 2P', cursive;
+            background: #000;
+            color: #00ff00;
+            border: 2px solid #00ff00;
+            margin: 20px auto;
+            text-align: center;
+            width: 200px;
+            text-transform: uppercase;
+            display: block;
+        }
+        #scoreSubmission {
+            margin: 20px 0;
+            text-align: center;
+        }
+        #firebase-status {
+            margin-top: 10px;
+            font-size: 14px;
+            color: #ff6600;
+            min-height: 20px;
+        }
+
+        /* Style for the Purchase Button */
+        #purchaseBtn {
+            padding: 15px 30px;
+            font-size: 18px;
+            font-family: 'Press Start 2P', cursive;
+            background: linear-gradient(to bottom, #FFD700, #FFA500); /* Gold gradient */
+            color: #000;
+            border: none;
+            cursor: pointer;
+            margin-top: 20px;
+            border-radius: 5px;
+            box-shadow: 0 5px #CC9900;
+            transition: all 0.2s ease;
+            font-weight: bold;
+            animation: pulseGold 2s infinite;
+        }
+
+        #purchaseBtn:hover {
+            background: linear-gradient(to bottom, #FFC400, #E69500);
+            transform: translateY(2px);
+            box-shadow: 0 3px #996600;
+        }
+
+        @keyframes pulseGold {
+            0% { box-shadow: 0 0 10px #FFD700; }
+            50% { box-shadow: 0 0 20px #FFD700; }
+            100% { box-shadow: 0 0 10px #FFD700; }
+        }
+
+        /* Purchase Modal */
+        #purchaseModal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 30;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #purchaseModal > div {
+            background: rgba(20,20,40,0.9);
+            border: 3px solid #FFD700;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            max-width: 500px;
+            box-shadow: 0 0 30px #FFD700;
+        }
+
+        #purchaseModal h2 {
+            color: #FFD700;
+            margin: 0 0 20px 0;
+        }
+
+        #purchaseModal ul {
+            text-align: left;
+            margin: 20px 0;
+            font-size: 18px;
+            padding: 0 20px;
+        }
+
+        #purchaseModal p {
+            font-size: 14px;
+            margin: 20px 0;
+        }
+
+        #purchaseModal .warning {
+            color: #ffcc00;
+            font-style: italic;
+            font-weight: bold;
+        }
+
+        #purchaseModal button {
+            padding: 12px 30px;
+            font-size: 18px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 10px 5px;
+            font-weight: bold;
+        }
+
+        #purchaseModal button.primary {
+            background: #FFD700;
+            color: #000;
+            font-size: 20px;
+            padding: 15px 25px;
+        }
+
+        #purchaseModal button.danger {
+            background: #ff4444;
+            color: white;
+        }
+
+        #purchaseModal button.success {
+            background: #00cc00;
+            color: black;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameInfo">
+        <div>Score: <span id="score">0</span></div>
+        <div>Lives: <span id="lives">3</span></div>
+        <div>Level: <span id="level">1</span></div>
+        <div>Bombs: <span id="bombCount">0</span></div>
+        <div>Shields: <span id="shieldCount">0</span></div>
+        <div>Rockets: <span id="rocketCount">0</span></div>
+    </div>
+    <canvas id="gameCanvas" width="800" height="600" tabindex="1"></canvas>
+    <div id="gameInstructions">
+        Use Arrow Keys to Move, Spacebar to Shoot, 'B' to use a Bomb<br>
+        'S' to activate Shield (Level 4+), 'R' to fire Rocket (Level 5+)
+    </div>
+    <div id="gameOver">
+        <h2>GAME OVER</h2>
+        <p>Final Score: <span id="finalScore">0</span></p>
+        <div id="scoreSubmission">
+            <input type="text" id="nicknameInput" maxlength="8" placeholder="Enter Nickname" />
+            <button id="submitScoreBtn">Submit Score</button>
+        </div>
+        <div id="firebase-status"></div>
+        <button onclick="game.restart()">Play Again</button>
+        <!-- PayPal Purchase Button -->
+        <button id="purchaseBtn" onclick="game.showPurchaseModal()">CONTINUE & GET BONUSES!</button>
+    </div>
+    <div id="startScreen">
+        <h2>GALACTIC INVASION</h2>
+        <button onclick="game.startGame()">PLAY</button>
+        <div class="scoreboard">
+            <h3>HIGH SCORES</h3>
+            <div id="topScores">
+                <!-- Top 5 scores will be displayed here -->
+            </div>
+        </div>
+    </div>
+    <div id="freezeOverlay">
+        FREEZE!
+    </div>
+    <div id="shieldOverlay"></div>
+
+    <!-- Purchase Modal -->
+    <div id="purchaseModal">
+        <div>
+            <!-- Initial Offer View -->
+            <div id="offerView">
+                <h2>Continue Your Mission!</h2>
+                <p>For just $0.99, get a second chance with powerful bonuses:</p>
+                <ul>
+                    <li>🚀 Restart from Level <span id="currentLevelDisplay">1</span></li>
+                    <li>❤️ +3 Extra Lives</li>
+                    <li>💣 +5 Bombs</li>
+                    <li>🛡️ +3 Shields</li>
+                    <li>☄️ +2 Rockets</li>
+                </ul>
+                <p class="warning">
+                    *Do not refresh or close this page until your purchase is complete.
+                </p>
+                <div>
+                    <button class="primary" onclick="game.proceedToPayment()">Yes, Continue!</button>
+                    <button class="danger" onclick="game.hidePurchaseModal()">No Thanks</button>
+                </div>
+            </div>
+
+            <!-- Processing View -->
+            <div id="processingView" style="display: none;">
+                <h2>Processing Payment...</h2>
+                <p>Please complete your payment in the PayPal window.</p>
+                <p class="warning">
+                    ⚠️ DO NOT refresh or close this page until your purchase is complete!
+                </p>
+                <div>
+                    <button class="danger" onclick="game.handleCancelClick()">
+                        I Changed My Mind (Close This)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Success View -->
+            <div id="successView" style="display: none;">
+                <h2 style="color: #00ff00;">✅ Purchase Complete!</h2>
+                <p>Your bonuses are ready. Click below to jump back into action!</p>
+                <p style="font-size: 16px; margin: 20px 0; font-weight: bold;">
+                    Restarting from Level <span id="successLevelDisplay">1</span> with:<br>
+                    ❤️ 3 Extra Lives, 💣 5 Bombs, 🛡️ 3 Shields, ☄️ 2 Rockets
+                </p>
+                <div>
+                    <button class="success" onclick="game.applyBonusesAndContinue()">
+                        CONTINUE GAME, GOOD LUCK!
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Check if user is on a mobile device
+        const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+        if (isMobile) {
+            window.location.href = "https://m.spaceinvaders.deewhy.ovh";
+            // Stop further script execution
+            throw new Error('Mobile device detected. Redirecting to mobile site.');
+        }
+
+        // Audio Context for sound effects
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+
+        // Sound effect functions
+        function playSound(frequency, duration, type = 'square') {
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            oscillator.frequency.value = frequency;
+            oscillator.type = type;
+            gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + duration);
+        }
+
+        // Particle class for explosions
+        class Particle {
+            constructor(x, y, color) {
+                this.x = x;
+                this.y = y;
+                this.vx = (Math.random() - 0.5) * 6;
+                this.vy = (Math.random() - 0.5) * 6;
+                this.life = 60; // Longer life
+                this.maxLife = 60;
+                this.color = color;
+                this.size = Math.random() * 4 + 2; // Larger initial size
+            }
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.life--;
+                this.vx *= 0.98;
+                this.vy *= 0.98;
+            }
+            draw(ctx) {
+                const alpha = this.life / this.maxLife;
+                ctx.globalAlpha = alpha;
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.globalAlpha = 1;
+            }
+        }
+
+        // Player class
+        class Player {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.width = 40;
+                this.height = 30;
+                this.speed = 5;
+                this.shootCooldown = 0;
+                this.engineGlow = 0; // For engine animation
+            }
+            update(keys) {
+                if (keys.ArrowLeft && this.x > 0) {
+                    this.x -= this.speed;
+                }
+                if (keys.ArrowRight && this.x < canvas.width - this.width) {
+                    this.x += this.speed;
+                }
+                if (this.shootCooldown > 0) {
+                    this.shootCooldown--;
+                }
+                // Animate engine glow
+                this.engineGlow = Math.random() * 0.5 + 0.5;
+            }
+            // Updated shoot method to fire bullets based on the current level
+            shoot(level) {
+                if (this.shootCooldown === 0) {
+                    if (level === 1) {
+                        game.bullets.push(new Bullet(this.x + this.width / 2, this.y, -10, '#00ff00', true));
+                    } else if (level === 2) {
+                        game.bullets.push(new Bullet(this.x + 10, this.y, -10, '#00ff00', true));
+                        game.bullets.push(new Bullet(this.x + this.width - 10, this.y, -10, '#00ff00', true));
+                    } else if (level >= 3) {
+                        game.bullets.push(new Bullet(this.x + this.width / 2, this.y, -10, '#00ff00', true));
+                        game.bullets.push(new Bullet(this.x + 10, this.y, -10, '#00ff00', true));
+                        game.bullets.push(new Bullet(this.x + this.width - 10, this.y, -10, '#00ff00', true));
+                    }
+                    this.shootCooldown = 15;
+                    playSound(800, 0.1, 'sine');
+                    return true;
+                }
+                return false;
+            }
+            draw(ctx) {
+                // Create gradient for main hull
+                const hullGradient = ctx.createLinearGradient(this.x, this.y + this.height, this.x + this.width, this.y);
+                hullGradient.addColorStop(0, '#00cc00');
+                hullGradient.addColorStop(1, '#00ff00');
+                // Main hull body (sleek angular design)
+                ctx.fillStyle = hullGradient;
+                ctx.strokeStyle = '#00ff00';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(this.x + 5, this.y + this.height - 5); // Bottom left
+                ctx.lineTo(this.x + this.width - 5, this.y + this.height - 5); // Bottom right
+                ctx.lineTo(this.x + this.width - 8, this.y + 15); // Right slope
+                ctx.lineTo(this.x + this.width / 2 + 2, this.y + 5); // Right top point
+                ctx.lineTo(this.x + this.width / 2, this.y); // Nose (pointed tip)
+                ctx.lineTo(this.x + this.width / 2 - 2, this.y + 5); // Left top point
+                ctx.lineTo(this.x + 8, this.y + 15); // Left slope
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+                // Side wings/stabilizers
+                ctx.fillStyle = '#00aa00';
+                ctx.beginPath();
+                // Left wing
+                ctx.moveTo(this.x + 5, this.y + this.height - 5);
+                ctx.lineTo(this.x - 5, this.y + this.height - 10);
+                ctx.lineTo(this.x + 8, this.y + 20);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+                // Right wing
+                ctx.beginPath();
+                ctx.moveTo(this.x + this.width - 5, this.y + this.height - 5);
+                ctx.lineTo(this.x + this.width + 5, this.y + this.height - 10);
+                ctx.lineTo(this.x + this.width - 8, this.y + 20);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+                // Command center (cockpit)
+                const cockpitGradient = ctx.createRadialGradient(
+                    this.x + this.width/2, this.y + 15, 0,
+                    this.x + this.width/2, this.y + 15, 8
+                );
+                cockpitGradient.addColorStop(0, '#aaffaa');
+                cockpitGradient.addColorStop(1, '#006600');
+                ctx.fillStyle = cockpitGradient;
+                ctx.beginPath();
+                ctx.ellipse(this.x + this.width/2, this.y + 15, 8, 6, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#00ff00';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+                // Engine exhausts (dual engines)
+                ctx.fillStyle = `rgba(100, 200, 255, ${this.engineGlow})`;
+                ctx.beginPath();
+                // Left engine
+                ctx.moveTo(this.x + 10, this.y + this.height - 5);
+                ctx.lineTo(this.x + 12, this.y + this.height + 8 * this.engineGlow);
+                ctx.lineTo(this.x + 14, this.y + this.height - 5);
+                ctx.closePath();
+                ctx.fill();
+                // Right engine
+                ctx.beginPath();
+                ctx.moveTo(this.x + this.width - 10, this.y + this.height - 5);
+                ctx.lineTo(this.x + this.width - 12, this.y + this.height + 8 * this.engineGlow);
+                ctx.lineTo(this.x + this.width - 14, this.y + this.height - 5);
+                ctx.closePath();
+                ctx.fill();
+                // Weapon hardpoints (gun barrels)
+                ctx.fillStyle = '#ffff00';
+                // Left gun
+                ctx.fillRect(this.x + 8, this.y + this.height - 10, 3, 6);
+                // Right gun
+                ctx.fillRect(this.x + this.width - 11, this.y + this.height - 10, 3, 6);
+                // Center gun
+                ctx.fillRect(this.x + this.width/2 - 1.5, this.y + this.height - 12, 3, 8);
+                // Hull details (panel lines)
+                ctx.strokeStyle = '#006600';
+                ctx.lineWidth = 0.5;
+                // Horizontal panel lines
+                ctx.beginPath();
+                ctx.moveTo(this.x + 10, this.y + 20);
+                ctx.lineTo(this.x + this.width - 10, this.y + 20);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(this.x + 15, this.y + 25);
+                ctx.lineTo(this.x + this.width - 15, this.y + 25);
+                ctx.stroke();
+            }
+            drawShield(ctx) {
+                ctx.save();
+                ctx.strokeStyle = '#00ffff';
+                ctx.lineWidth = 3;
+                ctx.setLineDash([5, 5]);
+                ctx.beginPath();
+                ctx.arc(this.x + this.width/2, this.y + this.height/2, 35, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+            }
+        }
+
+        // Enemy class - now with a 'rogue' movement mode and 'ice' invaders
+        class Enemy {
+            constructor(x, y, type = 0, isRogue = false, isIce = false) {
+                this.x = x;
+                this.y = y;
+                this.width = 30;
+                this.height = 25;
+                this.type = type;
+                this.shootCooldown = Math.random() * 300 + 100;
+                this.animFrame = 0;
+                this.isRogue = isRogue;
+                this.isIce = isIce;
+                this.vx = 0;
+                this.vy = 0;
+                this.rogueMovementTimer = 0;
+                this.rogueMovementInterval = 120;
+                if (this.isRogue) {
+                    this.vx = Math.random() > 0.5 ? 2 : -2; // Start with a random direction
+                }
+                if (this.isIce) {
+                    this.vx = (Math.random() - 0.5) * 3;
+                    this.vy = (Math.random() + 0.5) * 1.5;
+                }
+            }
+            update(enemyDirection, enemySpeed) {
+                this.shootCooldown--;
+                this.animFrame++;
+                if (this.isIce) {
+                    this.x += this.vx;
+                    // Only update Y if not frozen
+                    if (game.freezeTime <= 0) {
+                        this.y += this.vy;
+                    }
+                    if (this.x <= 0 || this.x >= canvas.width - this.width) {
+                        this.vx *= -1;
+                    }
+                    // Restrict vertical movement to stay above the last row
+                    if (this.y <= 0) {
+                        this.vy = Math.abs(this.vy); // Force downward
+                    }
+                    if (this.y >= 450) { // Prevent going below the last row
+                        this.vy = -Math.abs(this.vy); // Force upward
+                    }
+                } else if (this.isRogue) {
+                    this.x += this.vx;
+                    if (this.x <= 0 || this.x >= canvas.width - this.width) {
+                        this.vx *= -1;
+                    }
+                } else {
+                    this.x += enemyDirection * enemySpeed;
+                }
+            }
+            draw(ctx) {
+                const colors = ['#00ff00', '#ffff00', '#ff00ff', '#ffffff'];
+                const rogueColor = '#ff6600';
+                const iceColor = '#6496ff';
+                ctx.fillStyle = this.isIce ? iceColor : (this.isRogue ? rogueColor : colors[this.type]);
+                ctx.strokeStyle = this.isIce ? iceColor : (this.isRogue ? rogueColor : colors[this.type]);
+                ctx.lineWidth = this.isIce ? 2 : 1;
+                const offset = Math.sin(this.animFrame * 0.1) * 3;
+                ctx.beginPath();
+                ctx.moveTo(this.x + 5, this.y + 5);
+                ctx.lineTo(this.x + 25, this.y + 5);
+                ctx.lineTo(this.x + 25, this.y + 20);
+                ctx.lineTo(this.x + 15, this.y + 25 + offset);
+                ctx.lineTo(this.x + 5, this.y + 20);
+                ctx.closePath();
+                ctx.fill();
+                ctx.fillRect(this.x + 8, this.y, 2, 5);
+                ctx.fillRect(this.x + 20, this.y, 2, 5);
+                ctx.fillStyle = '#000';
+                ctx.beginPath();
+                ctx.arc(this.x + 10, this.y + 10, 2, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(this.x + 20, this.y + 10, 2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        // Bullet class
+        class Bullet {
+            constructor(x, y, speed, color, isPlayer = false) {
+                this.x = x;
+                this.y = y;
+                this.width = 5; // Standardized width for all bullets
+                this.height = 12; // Standardized height for all bullets
+                this.speed = speed;
+                this.color = color;
+                this.isPlayer = isPlayer;
+            }
+            update() {
+                this.y += this.speed;
+            }
+            draw(ctx) {
+                const originalColor = ctx.fillStyle;
+                ctx.fillStyle = this.color;
+                ctx.shadowColor = this.color;
+                ctx.shadowBlur = 10;
+                ctx.fillRect(this.x, this.y, this.width, this.height);
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = originalColor;
+            }
+        }
+
+        // Vertical Rocket class - redesigned as a rocket-shaped bullet
+        class VerticalRocket {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.width = 8;  // Slightly bigger than normal bullets
+                this.height = 18; // Rocket-shaped
+                this.speed = -12; // Slightly faster than normal bullets, but slower than before
+                this.color = '#ff3366'; // Different color
+                this.active = true;
+                this.exploded = false;
+            }
+            update() {
+                this.y += this.speed;
+                // Check if rocket has gone off screen
+                if (this.y < -this.height) {
+                    this.active = false;
+                    return;
+                }
+                // Check for collisions with enemies
+                if (!this.exploded) {
+                    for (let i = game.enemies.length - 1; i >= 0; i--) {
+                        const enemy = game.enemies[i];
+                        if (!enemy) continue;
+                        // Check if enemy is in the same vertical column as the rocket
+                        if (enemy.x < this.x + this.width && 
+                            enemy.x + enemy.width > this.x) {
+                            // Create explosion particles
+                            for (let k = 0; k < 15; k++) {
+                                game.particles.push(new Particle(
+                                    enemy.x + enemy.width/2, 
+                                    enemy.y + enemy.height/2, 
+                                    enemy.isIce ? '#6496ff' : '#ff3366'
+                                ));
+                            }
+                            // Remove enemy
+                            game.enemies.splice(i, 1);
+                            game.score += enemy.isIce ? 50 : 10;
+                            playSound(150, 0.2);
+                        }
+                    }
+                    this.exploded = true; // Only check for collisions once
+                }
+            }
+            draw(ctx) {
+                if (!this.active) return;
+                // Draw rocket body
+                ctx.fillStyle = this.color;
+                ctx.shadowColor = this.color;
+                ctx.shadowBlur = 15;
+                // Rocket body
+                ctx.fillRect(this.x, this.y, this.width, this.height);
+                // Rocket tip (triangle)
+                ctx.beginPath();
+                ctx.moveTo(this.x, this.y);
+                ctx.lineTo(this.x + this.width/2, this.y - 6);
+                ctx.lineTo(this.x + this.width, this.y);
+                ctx.closePath();
+                ctx.fill();
+                // Rocket fins
+                ctx.fillStyle = '#ff6699';
+                ctx.beginPath();
+                ctx.moveTo(this.x, this.y + this.height);
+                ctx.lineTo(this.x - 3, this.y + this.height + 3);
+                ctx.lineTo(this.x, this.y + this.height);
+                ctx.closePath();
+                ctx.fill();
+                ctx.beginPath();
+                ctx.moveTo(this.x + this.width, this.y + this.height);
+                ctx.lineTo(this.x + this.width + 3, this.y + this.height + 3);
+                ctx.lineTo(this.x + this.width, this.y + this.height);
+                ctx.closePath();
+                ctx.fill();
+                ctx.shadowBlur = 0;
+            }
+        }
+
+        // Star class for background
+        class Star {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.speed = Math.random() * 1.5 + 0.5;
+                this.size = Math.random() * 2 + 1;
+            }
+            update() {
+                this.y += this.speed;
+                if (this.y > canvas.height) {
+                    this.y = 0;
+                    this.x = Math.random() * canvas.width;
+                }
+            }
+            draw(ctx) {
+                ctx.fillStyle = `rgba(255, 255, 255, ${this.size / 3})`;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size / 2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        // Main game class
+        class Game {
+            constructor() {
+                this.canvas = document.getElementById('gameCanvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.keys = {};
+                this.gameState = 'menu'; // Start at menu instead of playing
+                this.score = 0;
+                this.lives = 3;
+                this.level = 1;
+                this.bombs = 0;
+                this.shieldCount = 0;
+                this.rocketCount = 0;
+                this.freezeTime = 0;
+                this.shieldActive = false;
+                this.shieldTime = 0;
+                this.player = new Player(385, 550);
+                this.enemies = [];
+                this.bullets = [];
+                this.particles = [];
+                this.stars = [];
+                this.enemyDirection = 1;
+                this.enemySpeed = 0.5;
+                this.enemyDropDistance = 20;
+                this.init();
+            }
+            init() {
+                for (let i = 0; i < 200; i++) {
+                    this.stars.push(new Star());
+                }
+                this.bindEvents();
+                this.updateUI();
+                this.gameLoop();
+                // Show start screen
+                document.getElementById('startScreen').style.display = 'block';
+                this.loadHighScores();
+                // Set up submit score button
+                document.getElementById('submitScoreBtn').addEventListener('click', () => {
+                    this.submitScore();
+                });
+                // Allow Enter key to submit score
+                document.getElementById('nicknameInput').addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') {
+                        this.submitScore();
+                    }
+                });
+
+                // Check for an unclaimed purchase on page load
+                this.checkForExistingPurchase();
+            }
+
+            // Helper function to generate a random session ID
+            generateSessionId() {
+                return 'session_' + Math.random().toString(36).substring(2, 15);
+            }
+
+            // Check if there's an unclaimed purchase for this browser session
+            async checkForExistingPurchase() {
+                const sessionId = localStorage.getItem('purchaseSessionId');
+                if (!sessionId) return;
+
+                try {
+                    const response = await fetch('/api/check-purchase', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ sessionId })
+                    });
+
+                    const result = await response.json();
+
+                    if (result.success && result.purchased) {
+                        // Switch to success view
+                        this.showSuccessView();
+                    }
+                } catch (error) {
+                    console.error('Error checking for existing purchase:', error);
+                }
+            }
+
+            startGame() {
+                this.gameState = 'playing';
+                document.getElementById('startScreen').style.display = 'none';
+                this.createEnemyGrid();
+            }
+            createEnemyGrid() {
+                this.enemies = [];
+                const rows = 5;
+                const cols = 10;
+                const startX = 100;
+                const startY = 50;
+                const spacing = 60;
+                for (let row = 0; row < rows; row++) {
+                    for (let col = 0; col < cols; col++) {
+                        const x = startX + col * spacing;
+                        const y = startY + row * 40;
+                        const type = row < 2 ? 0 : row < 4 ? 1 : 2;
+                        this.enemies.push(new Enemy(x, y, type));
+                    }
+                }
+                if (this.level % 2 === 0 && this.level > 1) {
+                    const iceEnemy = new Enemy(Math.random() * canvas.width, 10, 0, false, true);
+                    this.enemies.push(iceEnemy);
+                }
+                const rogueCount = Math.floor(this.enemies.length * 0.05);
+                for (let i = 0; i < rogueCount; i++) {
+                    const randomIndex = Math.floor(Math.random() * this.enemies.length);
+                    if (!this.enemies[randomIndex].isIce) {
+                        this.enemies[randomIndex].isRogue = true;
+                    }
+                }
+                // Grant shield at level 4 (only once)
+                if (this.level === 4) {
+                    this.shieldCount = 1;
+                }
+                // Grant rocket at level 5 (only once)
+                if (this.level === 5) {
+                    this.rocketCount = 1;
+                }
+                this.updateUI();
+            }
+            bindEvents() {
+                document.addEventListener('keydown', (e) => {
+                    this.keys[e.code] = true;
+                    // Only prevent default for game controls when not in nickname input
+                    const nicknameInput = document.getElementById('nicknameInput');
+                    const isTypingNickname = nicknameInput && nicknameInput === document.activeElement;
+                    if (e.code === 'Space') {
+                        e.preventDefault();
+                        if (this.gameState === 'playing') {
+                            this.player.shoot(this.level);
+                        }
+                    }
+                    // Only process B, S, R keys if not typing in nickname field
+                    if (!isTypingNickname) {
+                        if (e.code === 'KeyB') {
+                            e.preventDefault();
+                            this.useBomb();
+                        }
+                        if (e.code === 'KeyS') {
+                            e.preventDefault();
+                            this.activateShield();
+                        }
+                        if (e.code === 'KeyR') {
+                            e.preventDefault();
+                            this.fireRocket();
+                        }
+                    }
+                });
+                document.addEventListener('keyup', (e) => {
+                    this.keys[e.code] = false;
+                });
+                document.addEventListener('click', () => {
+                    if (audioContext.state === 'suspended') {
+                        audioContext.resume();
+                    }
+                }, { once: true });
+            }
+            update() {
+                if (this.gameState !== 'playing') return;
+                // Handle freeze effect
+                if (this.freezeTime > 0) {
+                    this.freezeTime--;
+                    document.getElementById('freezeOverlay').style.display = 'flex';
+                } else {
+                    document.getElementById('freezeOverlay').style.display = 'none';
+                }
+                // Handle shield effect
+                if (this.shieldActive) {
+                    this.shieldTime--;
+                    if (this.shieldTime <= 0) {
+                        this.shieldActive = false;
+                        document.getElementById('shieldOverlay').style.display = 'none';
+                    } else {
+                        document.getElementById('shieldOverlay').style.display = 'block';
+                    }
+                } else {
+                    document.getElementById('shieldOverlay').style.display = 'none';
+                }
+                this.player.update(this.keys);
+                let shouldMoveDown = false;
+                for (let i = this.enemies.length - 1; i >= 0; i--) {
+                    const enemy = this.enemies[i];
+                    if (!enemy) continue;
+                    if (this.freezeTime <= 0) {
+                        enemy.update(this.enemyDirection, this.enemySpeed);
+                    }
+                    if (!enemy.isRogue && !enemy.isIce && (enemy.x <= 0 || enemy.x >= canvas.width - enemy.width)) {
+                        shouldMoveDown = true;
+                    }
+                    // Reduced enemy bullet frequency and slowed down speed
+                    const shootingThreshold = 0.001 + (this.level * 0.0003); // Reduced from 0.002 + (this.level * 0.0005)
+                    if (enemy.shootCooldown <= 0 && Math.random() < shootingThreshold) {
+                        // Use the same bullet style as player, but red color and slower speed
+                        this.bullets.push(new Bullet(enemy.x + enemy.width/2, enemy.y + enemy.height, 3, '#ff0000')); // Slower speed (3 instead of 4)
+                        enemy.shootCooldown = Math.random() * 200 + 100;
+                        playSound(300, 0.15, 'sawtooth');
+                    }
+                }
+                if (shouldMoveDown) {
+                    this.enemyDirection *= -1;
+                    for (let enemy of this.enemies) {
+                        if (!enemy.isRogue && !enemy.isIce) {
+                             enemy.y += this.enemyDropDistance;
+                        }
+                    }
+                }
+                // Update bullets
+                for (let i = this.bullets.length - 1; i >= 0; i--) {
+                    const bullet = this.bullets[i];
+                    if (!bullet) continue;
+                    // Only update bullet position if not frozen or if it's a player bullet
+                    if (this.freezeTime <= 0 || bullet.isPlayer) {
+                        bullet.update();
+                    }
+                    if (bullet.y < -10 || bullet.y > canvas.height + 10) {
+                        this.bullets.splice(i, 1);
+                        continue;
+                    }
+                    if (bullet.isPlayer) {
+                        for (let j = this.enemies.length - 1; j >= 0; j--) {
+                            const enemy = this.enemies[j];
+                            if (!enemy) continue;
+                            if (this.checkCollision(bullet, enemy)) {
+                                if (enemy.isIce) {
+                                    this.freezeTime = 300;
+                                    playSound(700, 0.5, 'triangle');
+                                }
+                                for (let k = 0; k < 15; k++) {
+                                    this.particles.push(new Particle(enemy.x + enemy.width/2, enemy.y + enemy.height/2, enemy.isIce ? '#6496ff' : '#ffff00'));
+                                }
+                                this.enemies.splice(j, 1);
+                                this.bullets.splice(i, 1);
+                                this.score += enemy.isIce ? 50 : 10;
+                                playSound(150, 0.2);
+                                break;
+                            }
+                        }
+                    } else if (!(bullet instanceof VerticalRocket)) {
+                        // Only check for collision with player if game is not frozen and shield is not active
+                        if (this.freezeTime <= 0 && !this.shieldActive && this.checkCollision(bullet, this.player)) {
+                            this.bullets.splice(i, 1);
+                            this.playerHit();
+                        }
+                    }
+                }
+                // Update vertical rockets
+                for (let i = this.bullets.length - 1; i >= 0; i--) {
+                    const bullet = this.bullets[i];
+                    if (bullet instanceof VerticalRocket) {
+                        bullet.update();
+                        if (!bullet.active) {
+                            this.bullets.splice(i, 1);
+                        }
+                    }
+                }
+                // Check enemy collisions with player
+                for (let i = this.enemies.length - 1; i >= 0; i--) {
+                    const enemy = this.enemies[i];
+                    if (enemy && (enemy.y + enemy.height >= this.player.y || this.checkCollision(enemy, this.player))) {
+                        // If shield is active, destroy the enemy instead of player getting hit
+                        if (this.shieldActive) {
+                            for (let k = 0; k < 15; k++) {
+                                this.particles.push(new Particle(enemy.x + enemy.width/2, enemy.y + enemy.height/2, '#00ffff'));
+                            }
+                            this.enemies.splice(i, 1);
+                            this.score += enemy.isIce ? 50 : 10;
+                            playSound(400, 0.2, 'sine');
+                        } else {
+                            this.playerHit();
+                            break;
+                        }
+                    }
+                }
+                // Update particles
+                for (let i = this.particles.length - 1; i >= 0; i--) {
+                    this.particles[i].update();
+                    if (this.particles[i].life <= 0) {
+                        this.particles.splice(i, 1);
+                    }
+                }
+                // Update stars
+                for (let star of this.stars) {
+                    star.update();
+                }
+                // Check if level is complete
+                if (this.enemies.length === 0) {
+                    this.nextLevel();
+                }
+            }
+            checkCollision(rect1, rect2) {
+                return rect1.x < rect2.x + rect2.width &&
+                       rect1.x + rect1.width > rect2.x &&
+                       rect1.y < rect2.y + rect2.height &&
+                       rect1.y + rect1.height > rect2.y;
+            }
+            playerHit() {
+                for (let i = 0; i < 30; i++) {
+                    this.particles.push(new Particle(this.player.x + this.player.width/2, this.player.y + this.player.height/2, '#ff0000'));
+                }
+                this.lives--;
+                playSound(100, 0.5, 'sawtooth');
+                if (this.lives <= 0) {
+                    this.gameOver();
+                } else {
+                    this.player.x = 385;
+                    this.bullets = this.bullets.filter(bullet => bullet.isPlayer);
+                    this.updateUI();
+                }
+            }
+            nextLevel() {
+                this.level++;
+                this.enemySpeed += 0.3;
+                this.bombs++;
+                // Add one shield per level after level 4
+                if (this.level > 4) {
+                    this.shieldCount++;
+                }
+                // Add one rocket per level after level 5
+                if (this.level > 5) {
+                    this.rocketCount++;
+                }
+                this.createEnemyGrid();
+                playSound(500, 0.3, 'triangle');
+                this.score += 100;
+                this.updateUI();
+            }
+            useBomb() {
+                if (this.bombs > 0 && this.gameState === 'playing') {
+                    const percentage = Math.min(30, this.level + 2) / 100;
+                    const enemiesToRemove = Math.floor(this.enemies.length * percentage);
+                    for (let i = 0; i < enemiesToRemove; i++) {
+                        if (this.enemies.length === 0) break;
+                        const indexToRemove = Math.floor(Math.random() * this.enemies.length);
+                        const enemy = this.enemies[indexToRemove];
+                        for (let k = 0; k < 15; k++) {
+                            this.particles.push(new Particle(enemy.x + enemy.width/2, enemy.y + enemy.height/2, '#ff6600'));
+                        }
+                        this.enemies.splice(indexToRemove, 1);
+                    }
+                    this.bombs--;
+                    playSound(60, 1.0, 'sawtooth');
+                    this.updateUI();
+                }
+            }
+            activateShield() {
+                if (this.shieldCount > 0 && this.gameState === 'playing' && this.level >= 4 && !this.shieldActive) {
+                    this.shieldCount--;
+                    this.shieldActive = true;
+                    // Shield duration: 5 seconds at level 4, +1 second per level
+                    this.shieldTime = (this.level + 1) * 60; // Convert to frames (assuming 60fps)
+                    playSound(600, 0.5, 'sine');
+                    this.updateUI();
+                }
+            }
+            fireRocket() {
+                if (this.rocketCount > 0 && this.gameState === 'playing' && this.level >= 5) {
+                    this.rocketCount--;
+                    // Create a vertical rocket
+                    this.bullets.push(new VerticalRocket(this.player.x + this.player.width/2 - 4, this.player.y));
+                    playSound(200, 0.8, 'square');
+                    this.updateUI();
+                }
+            }
+            gameOver() {
+                this.gameState = 'gameOver';
+                document.getElementById('finalScore').textContent = this.score;
+                document.getElementById('gameOver').style.display = 'block';
+                document.getElementById('nicknameInput').value = '';
+                document.getElementById('firebase-status').textContent = '';
+                // Make sure the input field is visible when game over
+                document.getElementById('scoreSubmission').style.display = 'block';
+                document.getElementById('nicknameInput').style.display = 'block';
+                document.getElementById('submitScoreBtn').style.display = 'inline-block';
+                // Focus on the nickname input field
+                setTimeout(() => {
+                    document.getElementById('nicknameInput').focus();
+                }, 100);
+            }
+
+            // Method to show the purchase modal
+            showPurchaseModal() {
+                // Update the level display in the modal
+                document.getElementById('currentLevelDisplay').textContent = this.level;
+                // Show the modal
+                document.getElementById('purchaseModal').style.display = 'flex';
+                this.showOfferView();
+            }
+
+            // Helper method to show the offer view
+            showOfferView() {
+                document.getElementById('offerView').style.display = 'block';
+                document.getElementById('processingView').style.display = 'none';
+                document.getElementById('successView').style.display = 'none';
+            }
+
+            // Method to proceed to payment
+            proceedToPayment() {
+                // Switch to the processing view
+                document.getElementById('offerView').style.display = 'none';
+                document.getElementById('processingView').style.display = 'block';
+                document.getElementById('successView').style.display = 'none';
+
+                // Generate a unique session ID for this purchase attempt
+                const sessionId = this.generateSessionId();
+                
+                // Store it in localStorage so we can retrieve it after page refresh
+                localStorage.setItem('purchaseSessionId', sessionId);
+
+                // Define the PayPal payment URL, passing the sessionId as 'custom'
+                const paypalUrl = `https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=NDGEKG5FFD8SL&currency_code=USD&custom=${encodeURIComponent(sessionId)}`;
+
+                // Open PayPal in a new, properly sized window
+                const paypalWindow = window.open(paypalUrl, 'PayPalPayment', 'width=800,height=600,resizable=yes,scrollbars=yes');
+
+                if (!paypalWindow) {
+                    alert('Please allow popups for this site to complete your purchase.');
+                    // If popup is blocked, revert to offer view
+                    this.showOfferView();
+                    return;
+                }
+
+                // Start polling the server to check if the payment was completed
+                this.checkForPurchase(sessionId);
+            }
+
+            // Method to poll the server for purchase status
+            checkForPurchase(sessionId) {
+                const checkInterval = setInterval(async () => {
+                    try {
+                        const response = await fetch('/api/check-purchase', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ sessionId })
+                        });
+
+                        const result = await response.json();
+
+                        if (result.success && result.purchased) {
+                            clearInterval(checkInterval); // Stop polling
+                            localStorage.removeItem('purchaseSessionId'); // Clean up
+                            
+                            // Switch to success view — DO NOT restart game yet
+                            this.showSuccessView();
+                        }
+                    } catch (error) {
+                        console.error('Error checking purchase:', error);
+                    }
+                }, 3000); // Check every 3 seconds
+            }
+
+            // Helper method to show the success view
+            showSuccessView() {
+                // Update the level display in the success message
+                document.getElementById('successLevelDisplay').textContent = this.level;
+                
+                // Hide other views and show success view
+                document.getElementById('offerView').style.display = 'none';
+                document.getElementById('processingView').style.display = 'none';
+                document.getElementById('successView').style.display = 'block';
+            }
+
+            // Method to apply bonuses and continue the game
+            applyBonusesAndContinue() {
+                // Hide the modal
+                this.hidePurchaseModal();
+                
+                // Apply purchased benefits and restart the game
+                this.restartWithBenefits();
+                
+                // Optional: Show a quick celebratory message
+                alert('Bonuses applied! Good luck, Commander!');
+            }
+
+            // Method to restart the game with purchased benefits
+            restartWithBenefits() {
+                // Reset the game state to 'playing'
+                this.gameState = 'playing';
+                
+                // Apply purchased benefits
+                this.lives += 3; // 3 additional lives
+                this.bombs += 5; // A bunch of bombs
+                this.shieldCount += 3; // A bunch of shields
+                this.rocketCount += 2; // A bunch of rockets
+
+                // Reset other game elements
+                this.bullets = [];
+                this.particles = [];
+                this.createEnemyGrid();
+                document.getElementById('gameOver').style.display = 'none';
+                document.getElementById('freezeOverlay').style.display = 'none';
+                document.getElementById('shieldOverlay').style.display = 'none';
+
+                // Update the UI to reflect new values
+                this.updateUI();
+            }
+
+            // Standard restart method
+            restart() {
+                this.gameState = 'playing';
+                this.score = 0;
+                this.lives = 3;
+                this.level = 1;
+                this.bombs = 0;
+                this.shieldCount = 0;
+                this.rocketCount = 0;
+                this.shieldActive = false;
+                this.shieldTime = 0;
+                this.enemySpeed = 0.5;
+                this.freezeTime = 0;
+                this.player = new Player(385, 550);
+                this.bullets = [];
+                this.particles = [];
+                this.createEnemyGrid();
+                document.getElementById('gameOver').style.display = 'none';
+                document.getElementById('freezeOverlay').style.display = 'none';
+                document.getElementById('shieldOverlay').style.display = 'none';
+                this.updateUI();
+            }
+
+            updateUI() {
+                document.getElementById('score').textContent = this.score;
+                document.getElementById('lives').textContent = this.lives;
+                document.getElementById('level').textContent = this.level;
+                document.getElementById('bombCount').textContent = this.bombs;
+                document.getElementById('shieldCount').textContent = this.shieldCount;
+                document.getElementById('rocketCount').textContent = this.rocketCount;
+            }
+
+            draw() {
+                const gradient = this.ctx.createRadialGradient(
+                    this.canvas.width / 2, this.canvas.height / 2, 0,
+                    this.canvas.width / 2, this.canvas.height / 2, this.canvas.width
+                );
+                gradient.addColorStop(0, '#02020a');
+                gradient.addColorStop(1, '#000000');
+                this.ctx.fillStyle = gradient;
+                this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+                for (let star of this.stars) {
+                    star.draw(this.ctx);
+                }
+                if (this.gameState === 'playing') {
+                    this.player.draw(this.ctx);
+                    // Draw shield if active
+                    if (this.shieldActive) {
+                        this.player.drawShield(this.ctx);
+                    }
+                }
+                for (let enemy of this.enemies) {
+                    enemy.draw(this.ctx);
+                }
+                for (let bullet of this.bullets) {
+                    bullet.draw(this.ctx);
+                }
+                for (let particle of this.particles) {
+                    particle.draw(this.ctx);
+                }
+            }
+
+            gameLoop() {
+                this.update();
+                this.draw();
+                requestAnimationFrame(() => this.gameLoop());
+            }
+
+            // Load high scores from API
+            async loadHighScores() {
+                try {
+                    const response = await fetch('/api/scores');
+                    const result = await response.json();
+                    if (!result.success) {
+                        throw new Error('Failed to load scores');
+                    }
+                    const scores = result.data;
+                    const topScoresElement = document.getElementById('topScores');
+                    topScoresElement.innerHTML = '';
+                    // Display top 5 scores
+                    for (let i = 0; i < Math.min(5, scores.length); i++) {
+                        const score = scores[i];
+                        const scoreRow = document.createElement('div');
+                        scoreRow.className = 'score-row';
+                        scoreRow.innerHTML = `
+                            <div class="score-position">${i + 1}.</div>
+                            <div class="score-name">${score.name}</div>
+                            <div class="score-value">${score.score}</div>
+                            <div class="score-level">Lvl ${score.level}</div>
+                        `;
+                        topScoresElement.appendChild(scoreRow);
+                    }
+                    // If no scores yet, show appropriate message
+                    if (scores.length === 0) {
+                        const placeholder = document.createElement('div');
+                        placeholder.className = 'score-row';
+                        placeholder.innerHTML = `
+                            <div class="score-name" style="text-align: center; width: 100%;">No records yet</div>
+                        `;
+                        topScoresElement.appendChild(placeholder);
+                    }
+                } catch (error) {
+                    console.error("Error loading scores: ", error);
+                    const topScoresElement = document.getElementById('topScores');
+                    topScoresElement.innerHTML = '<div class="score-row"><div class="score-name">Error loading scores</div></div>';
+                }
+            }
+
+            // Submit score to API
+            async submitScore() {
+                const nicknameInput = document.getElementById('nicknameInput');
+                const nickname = nicknameInput.value.trim().toUpperCase() || 'ANON';
+                const finalScore = this.score;
+                const statusElement = document.getElementById('firebase-status');
+                if (nickname.length === 0) {
+                    nicknameInput.value = 'ANON';
+                }
+                try {
+                    const response = await fetch('/api/scores', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            name: nickname.substring(0, 8),
+                            score: finalScore,
+                            level: this.level
+                        })
+                    });
+                    const result = await response.json();
+                    if (result.success) {
+                        // Hide input field and button, show confirmation message
+                        nicknameInput.style.display = 'none';
+                        document.getElementById('submitScoreBtn').style.display = 'none';
+                        statusElement.textContent = 'Score submitted successfully!';
+                        statusElement.style.color = '#00ff00';
+                        // Refresh the scoreboard
+                        this.loadHighScores();
+                    } else {
+                        throw new Error(result.error || 'Failed to submit score');
+                    }
+                } catch (error) {
+                    console.error("Error submitting score: ", error);
+                    statusElement.textContent = 'Error submitting score. Please try again.';
+                    statusElement.style.color = '#ff0000';
+                }
+            }
+
+            // Method to handle when user clicks "I Changed My Mind"
+            handleCancelClick() {
+                // Show a confirmation message
+                if (confirm('Are you sure you want to cancel?\n\nNote: If you already started payment in the PayPal window, you must cancel there to avoid being charged.')) {
+                    // Hide the modal
+                    this.hidePurchaseModal();
+                    
+                    // Optional: Show a helpful message on the Game Over screen
+                    const statusElement = document.getElementById('firebase-status');
+                    statusElement.textContent = 'Payment cancelled. You can try again anytime.';
+                    statusElement.style.color = '#ffcc00';
+                    
+                    // Note: We do NOT stop the polling interval here.
+                    // Why? Because if the user accidentally closes this but completes payment in PayPal,
+                    // we still want to grant them their purchase when they return!
+                }
+                // If user clicks "Cancel" on the confirmation, do nothing
+            }
+
+            // Method to hide the purchase modal
+            hidePurchaseModal() {
+                // Hide the modal
+                document.getElementById('purchaseModal').style.display = 'none';
+                
+                // Reset all views to the initial offer state
+                document.getElementById('offerView').style.display = 'block';
+                document.getElementById('processingView').style.display = 'none';
+                document.getElementById('successView').style.display = 'none';
+            }
+        }
+
+        const canvas = document.getElementById('gameCanvas');
+        const game = new Game();
+    </script>
+</body>
+</html>
